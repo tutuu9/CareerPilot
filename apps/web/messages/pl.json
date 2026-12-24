@@ -371,6 +371,9 @@
     "hint": "Przeciągnij kartę za uchwyt lub wybierz status na karcie.",
     "showClosed": "Pokaż zamknięte ({count})",
     "hideClosed": "Ukryj zamknięte ({count})",
+    "search": "Szukaj po firmie lub stanowisku",
+    "found": "{count, plural, one {Znaleziono # aplikację} few {Znaleziono # aplikacje} many {Znaleziono # aplikacji} other {Znaleziono # aplikacji}}",
+    "more": "Pokaż więcej (zostało {count})",
     "drag": "Przenieś „{title}”",
     "moveTo": "Status „{title}”",
     "score": "dopasowanie {score}"

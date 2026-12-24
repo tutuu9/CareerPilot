@@ -72,6 +72,8 @@ describe('spreadsheets', () => {
     expect(await app.ctx.db.application.count()).toBe(before);
     expect(await tables.commit(csv, preview.mapping)).toEqual({ imported: 3, skipped: 0 });
     expect(await tables.commit(csv, preview.mapping)).toEqual({ imported: 0, skipped: 3 });
+    /* The dated row without an answer is history, not a reason to write again. */
+    expect(await app.services.schedule.createDueReminders()).toBe(0);
     const umbrella = await app.ctx.db.application.findFirstOrThrow({ where: { company: 'Umbrella' } });
     expect(umbrella).toMatchObject({ url: null, notes: 'непонятно' });
     /* An imported refusal has no known answer date, so it must not distort the median. */

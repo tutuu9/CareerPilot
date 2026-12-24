@@ -126,6 +126,11 @@ test('the table of past applications is previewed, then imported', async () => {
   await expect(page.getByText('Imported: 3. Skipped: 1.')).toBeVisible();
   await page.getByRole('link', { name: 'Open board' }).click();
   await expect(page.locator('[data-status="APPLIED"] [data-card]')).toHaveCount(2);
+  /* Search ignores accents and finds closed applications too. */
+  await page.getByLabel('Search by company or job').fill('PRZYKLAD help');
+  await expect(page.getByText('1 application found')).toBeVisible();
+  await expect(page.locator('[data-status="REJECTED"] [data-card]')).toHaveCount(1);
+  await expect(page.locator('[data-status]')).toHaveCount(1);
 });
 
 test('a card moves by mouse and by keyboard', async () => {

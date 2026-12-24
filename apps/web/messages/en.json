@@ -371,6 +371,9 @@
     "hint": "Drag a card by its handle or choose a status in the card.",
     "showClosed": "Show closed ({count})",
     "hideClosed": "Hide closed ({count})",
+    "search": "Search by company or job",
+    "found": "{count, plural, one {# application found} other {# applications found}}",
+    "more": "Show more ({count} left)",
     "drag": "Move \"{title}\"",
     "moveTo": "Status of \"{title}\"",
     "score": "match {score}"

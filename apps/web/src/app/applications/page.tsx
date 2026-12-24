@@ -5,13 +5,18 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ApplicationForm } from '@/components/application-form';
-import { Button, ButtonLink, cx, DemoTag, Dialog, DownloadLink, Empty, ErrorNote, Loaded, PageHeader, Select } from '@/components/ui';
+import { Button, ButtonLink, cx, DemoTag, Dialog, DownloadLink, Empty, ErrorNote, Input, Loaded, PageHeader, Select } from '@/components/ui';
 import { api, useAction, useApi } from '@/lib/api';
 import { STATUSES, type ApplicationStatus } from '@/lib/enums';
 import { useDates } from '@/lib/text';
 import type { BoardItem } from '@/lib/types';
 
 const CLOSED: readonly ApplicationStatus[] = ['ACCEPTED', 'REJECTED', 'WITHDRAWN'];
+/** A column shows this many cards at first: a long history would push everything else off the page. */
+const PORTION = 30;
+
+/** Case and accents do not matter: "lodz" finds "Łódź". */
+const plain = (text: string) => text.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
 
 export default function ApplicationsPage() {
   const t = useTranslations('applications');
@@ -55,6 +60,7 @@ function Board({ items }: { items: BoardItem[] }) {
   /* A dropped card stays in its new column while the server saves it. */
   const [pending, setPending] = useState<Record<string, ApplicationStatus>>({});
   const [showClosed, setShowClosed] = useState(false);
+  const [query, setQuery] = useState('');
   const move = useAction(({ id, status }: { id: string; status: ApplicationStatus }) => api(`/applications/${id}/move`, { method: 'POST', body: { status } }));
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
   const statusOf = (item: BoardItem) => pending[item.id] ?? item.status;
@@ -67,23 +73,31 @@ function Board({ items }: { items: BoardItem[] }) {
     const item = items.find((entry) => entry.id === active.id);
     if (item && over && statusOf(item) !== over.id) void change(item.id, over.id as ApplicationStatus);
   };
-  const columns = STATUSES.filter((status) => showClosed || !CLOSED.includes(status));
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const found = items.filter((item) => {
+    const text = plain([item.company, item.title, item.channel, item.location].join(' '));
+    return words.every((word) => text.includes(word));
+  });
   const closed = items.filter((item) => CLOSED.includes(statusOf(item))).length;
+  const searching = words.length > 0;
+  /* A search looks in closed ones too and leaves out empty columns: the only match could be off the screen. */
+  const columns = STATUSES.filter((status) => (searching ? found.some((item) => statusOf(item) === status) : showClosed || !CLOSED.includes(status)));
 
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">{t('hint')}</p>
-        <Button small aria-pressed={showClosed} onClick={() => setShowClosed(!showClosed)}>{t(showClosed ? 'hideClosed' : 'showClosed', { count: closed })}</Button>
+        <Input type="search" className="sm:!w-72" aria-label={t('search')} placeholder={t('search')} value={query} onChange={(event) => setQuery(event.target.value)} />
+        {searching ? null : <Button small aria-pressed={showClosed} onClick={() => setShowClosed(!showClosed)}>{t(showClosed ? 'hideClosed' : 'showClosed', { count: closed })}</Button>}
       </div>
+      <p className="mb-3 text-sm text-muted" role="status">{searching ? t('found', { count: found.length }) : t('hint')}</p>
       <ErrorNote error={move.error} />
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           {columns.map((status) => {
-            const cards = items.filter((item) => statusOf(item) === status);
+            const cards = found.filter((item) => statusOf(item) === status);
             return (
-              <Column key={status} status={status} title={e(status)} count={cards.length}>
-                {cards.map((item) => <Card key={item.id} item={item} status={status} onMove={(next) => change(item.id, next)} />)}
+              <Column key={status} status={status} title={e(status)} cards={cards}>
+                {(item) => <Card key={item.id} item={item} status={status} onMove={(next) => change(item.id, next)} />}
               </Column>
             );
           })}
@@ -93,14 +107,17 @@ function Board({ items }: { items: BoardItem[] }) {
   );
 }
 
-function Column({ status, title, count, children }: { status: ApplicationStatus; title: string; count: number; children: React.ReactNode }) {
+function Column({ status, title, cards, children }: { status: ApplicationStatus; title: string; cards: BoardItem[]; children: (item: BoardItem) => React.ReactNode }) {
+  const t = useTranslations('applications');
   const { setNodeRef, isOver } = useDroppable({ id: status });
+  const [limit, setLimit] = useState(PORTION);
   return (
     <section ref={setNodeRef} aria-label={title} data-status={status} className={cx('flex min-h-64 w-64 shrink-0 flex-col rounded-lg border p-2', isOver ? 'border-accent bg-accent-soft' : 'border-transparent bg-sunken')}>
       <h2 className="flex items-center justify-between px-1 pb-2 text-sm font-semibold">
-        {title} <span className="tabular-nums text-muted">{count}</span>
+        {title} <span className="tabular-nums text-muted">{cards.length}</span>
       </h2>
-      <div className="space-y-2">{children}</div>
+      <div className="space-y-2">{cards.slice(0, limit).map(children)}</div>
+      {cards.length > limit ? <Button small className="mt-2 w-full" onClick={() => setLimit(limit + PORTION)}>{t('more', { count: cards.length - limit })}</Button> : null}
     </section>
   );
 }

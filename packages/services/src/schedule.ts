@@ -46,12 +46,12 @@ export class ScheduleService {
     await this.ctx.db.reminder.deleteMany({ where: { id } });
   }
 
-  /** Suggests following up after a week of silence and preparing the day before an interview. */
+  /** Suggests following up after a week of silence and preparing the day before an interview. Imported history is left alone: one table would bring hundreds of reminders. */
   async createDueReminders(): Promise<number> {
     const { db } = this.ctx;
     const now = this.ctx.now();
     const silent = await db.application.findMany({
-      where: { status: 'APPLIED', isDemo: false, appliedAt: { lt: new Date(now.getTime() - FOLLOW_UP_DAYS * DAY), gt: new Date(now.getTime() - 45 * DAY) }, reminders: { none: { auto: true, text: 'FOLLOW_UP' } } },
+      where: { status: 'APPLIED', isDemo: false, importKey: null, appliedAt: { lt: new Date(now.getTime() - FOLLOW_UP_DAYS * DAY), gt: new Date(now.getTime() - 45 * DAY) }, reminders: { none: { auto: true, text: 'FOLLOW_UP' } } },
       select: { id: true },
     });
     const soon = await db.interview.findMany({

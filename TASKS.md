@@ -11,7 +11,7 @@
 
 ### 2. Каркас
 - [x] Монорепозиторий, линтер, проверка типов, тесты
-- [ ] CI: первый прогон на GitHub
+- [x] CI: первый прогон на GitHub
 - [x] Docker Compose: PostgreSQL + pgvector, Redis, API, worker, web
 - [x] Схема БД и миграции
 - [x] Вход владельца, сессии, CSRF, аудит
