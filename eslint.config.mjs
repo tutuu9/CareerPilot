@@ -13,7 +13,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**', '**/*.config.*', '**/test/**/*.mjs'],
+    files: ['scripts/**', '**/*.config.*', '**/test/**/*.mjs', 'e2e/*.mjs'],
     languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly', setTimeout: 'readonly' } },
     rules: { 'no-console': 'off' },
   },

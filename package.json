@@ -10,6 +10,7 @@
     "build": "pnpm -r --workspace-concurrency=4 run build",
     "build:libs": "pnpm --filter \"./packages/*\" run build",
     "typecheck": "pnpm -r --parallel run typecheck",
+    "typecheck:e2e": "tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run --project unit --project integration",
     "test:unit": "vitest run --project unit",
