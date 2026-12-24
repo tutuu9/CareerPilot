@@ -1,0 +1,478 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+  UNKNOWN
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  UNKNOWN
+}
+
+enum VacancyStatus {
+  ACTIVE
+  EXPIRED
+  HIDDEN
+}
+
+enum ApplicationStatus {
+  SAVED
+  APPLIED
+  SCREENING
+  INTERVIEW
+  TASK
+  OFFER
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum FactKind {
+  SKILL
+  PROJECT
+  EXPERIENCE
+  EDUCATION
+  LANGUAGE
+  CERTIFICATE
+  LINK
+  OTHER
+}
+
+enum Engine {
+  RULES
+  AI
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+  SKIPPED
+}
+
+enum ConfirmationStatus {
+  PENDING
+  EXECUTED
+  CANCELLED
+  FAILED
+}
+
+model Owner {
+  id           String    @id @default("owner")
+  passwordHash String
+  locale       String    @default("ru")
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  tokenHash String   @id
+  ownerId   String
+  owner     Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model LoginAttempt {
+  id Int      @id @default(autoincrement())
+  at DateTime @default(now())
+
+  @@index([at])
+}
+
+model AuditLog {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now())
+  actor    String
+  action   String
+  entity   String?
+  entityId String?
+  meta     Json     @default("{}")
+
+  @@index([at(sort: Desc)])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Profile {
+  id          String   @id @default("profile")
+  preferences Json
+  updatedAt   DateTime @updatedAt
+}
+
+model Fact {
+  id         String    @id @default(cuid())
+  kind       FactKind
+  title      String
+  detail     String    @default("")
+  tags       String[]
+  level      String?
+  period     String?
+  url        String?
+  /// Facts read from a CV wait here until the owner confirms them.
+  confirmed  Boolean   @default(true)
+  documentId String?
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([confirmed, kind])
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  filename  String
+  mime      String
+  sha256    String   @unique
+  text      String
+  createdAt DateTime @default(now())
+  facts     Fact[]
+}
+
+model Source {
+  key            String      @id
+  enabled        Boolean     @default(false)
+  config         Json        @default("{}")
+  /// Set when the owner states they have read the site's terms.
+  termsAckAt     DateTime?
+  lastRunAt      DateTime?
+  lastRequestAt  DateTime?
+  requestDay     String?
+  requestCount   Int         @default(0)
+  runs           SourceRun[]
+}
+
+model SourceRun {
+  id         String    @id @default(cuid())
+  sourceKey  String
+  source     Source    @relation(fields: [sourceKey], references: [key], onDelete: Cascade)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean?
+  fetched    Int       @default(0)
+  created    Int       @default(0)
+  updated    Int       @default(0)
+  unchanged  Int       @default(0)
+  duplicates Int       @default(0)
+  error      String?
+
+  @@index([sourceKey, startedAt(sort: Desc)])
+}
+
+model Vacancy {
+  id              String                       @id @default(cuid())
+  sourceKey       String
+  origin          String?
+  externalId      String?
+  url             String
+  canonicalUrl    String
+  title           String
+  company         String
+  locations       String[]
+  cities          String[]
+  workMode        WorkMode                     @default(UNKNOWN)
+  salary          Json?
+  /// Monthly equivalent in PLN, for filters. Null when the currency is not PLN.
+  salaryMinPln    Int?
+  salaryMaxPln    Int?
+  contractTypes   String[]
+  employmentType  EmploymentType               @default(UNKNOWN)
+  seniority       String                       @default("UNKNOWN")
+  languages       Json                         @default("[]")
+  skills          String[]
+  tags            String[]
+  description     String
+  postedAt        DateTime?
+  sourceUpdatedAt DateTime?
+  firstSeenAt     DateTime                     @default(now())
+  lastSeenAt      DateTime                     @default(now())
+  changedAt       DateTime?
+  viewedAt        DateTime?
+  contentHash     String
+  fingerprint     String?
+  status          VacancyStatus                @default(ACTIVE)
+  isDemo          Boolean                      @default(false)
+  /// Copy of the current MatchScore, so lists can sort and filter by it.
+  score           Int?
+  scoreEngine     Engine?
+  duplicateOfId   String?
+  duplicateOf     Vacancy?                     @relation("Duplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates      Vacancy[]                    @relation("Duplicates")
+  embedding       Unsupported("vector(384)")?
+  versions        VacancyVersion[]
+  scores          MatchScore[]
+  applications    Application[]
+  documents       GeneratedDocument[]
+  pairsA          DuplicateCandidate[]         @relation("PairA")
+  pairsB          DuplicateCandidate[]         @relation("PairB")
+
+  @@unique([sourceKey, externalId])
+  @@index([canonicalUrl])
+  @@index([fingerprint])
+  @@index([status, firstSeenAt(sort: Desc)])
+  @@index([status, score(sort: Desc)])
+}
+
+model VacancyVersion {
+  id        String   @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy  @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  seenAt    DateTime @default(now())
+  changes   Json
+  snapshot  Json
+
+  @@index([vacancyId, seenAt(sort: Desc)])
+}
+
+model DuplicateCandidate {
+  id         String   @id @default(cuid())
+  aId        String
+  a          Vacancy  @relation("PairA", fields: [aId], references: [id], onDelete: Cascade)
+  bId        String
+  b          Vacancy  @relation("PairB", fields: [bId], references: [id], onDelete: Cascade)
+  similarity Float
+  resolution String?
+  createdAt  DateTime @default(now())
+
+  @@unique([aId, bId])
+}
+
+model MatchScore {
+  id        String   @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy  @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  engine    Engine
+  score     Int
+  summary   String   @default("")
+  /// RULES: criteria. AI: strengths, gaps, red flags and how many items failed verification.
+  details   Json
+  model     String?
+  version   String
+  inputHash String
+  createdAt DateTime @default(now())
+
+  @@unique([vacancyId, engine])
+  @@index([score])
+}
+
+model AiJob {
+  id         String    @id @default(cuid())
+  type       String
+  status     JobStatus @default(QUEUED)
+  payload    Json      @default("{}")
+  resultId   String?
+  error      String?
+  model      String?
+  costUsd    Float?
+  durationMs Int?
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([createdAt(sort: Desc)])
+}
+
+model Application {
+  id         String              @id @default(cuid())
+  vacancyId  String?
+  vacancy    Vacancy?            @relation(fields: [vacancyId], references: [id], onDelete: SetNull)
+  company    String
+  title      String
+  status     ApplicationStatus   @default(SAVED)
+  appliedAt  DateTime?
+  url        String?
+  channel    String              @default("")
+  location   String              @default("")
+  salary     String              @default("")
+  contact    String              @default("")
+  notes      String              @default("")
+  position   Float               @default(0)
+  isDemo     Boolean             @default(false)
+  importKey  String?             @unique
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  events     ApplicationEvent[]
+  reminders  Reminder[]
+  interviews Interview[]
+  mails      MailMessage[]
+  documents  GeneratedDocument[]
+
+  @@index([status, position])
+}
+
+model ApplicationEvent {
+  id            String             @id @default(cuid())
+  applicationId String
+  application   Application        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  at            DateTime           @default(now())
+  type          String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus?
+  note          String             @default("")
+
+  @@index([applicationId, at])
+}
+
+model Reminder {
+  id            String       @id @default(cuid())
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  dueAt         DateTime
+  text          String
+  auto          Boolean      @default(false)
+  doneAt        DateTime?
+  notifiedAt    DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@index([doneAt, dueAt])
+}
+
+model Interview {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  startsAt      DateTime
+  endsAt        DateTime
+  timezone      String      @default("Europe/Warsaw")
+  format        String      @default("ONLINE")
+  location      String      @default("")
+  notes         String      @default("")
+  googleEventId String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([startsAt])
+}
+
+model MailMessage {
+  id              String             @id
+  threadId        String
+  fromText        String
+  subject         String
+  receivedAt      DateTime
+  /// Short fragment only. The full body is never stored.
+  snippet         String
+  classification  String
+  confidence      Float
+  reason          String             @default("")
+  engine          Engine
+  company         String             @default("")
+  interviewAt     DateTime?
+  applicationId   String?
+  application     Application?       @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  suggestedStatus ApplicationStatus?
+  /// null: waits for the owner, true: accepted, false: dismissed
+  accepted        Boolean?
+  createdAt       DateTime           @default(now())
+
+  @@index([receivedAt(sort: Desc)])
+}
+
+model GeneratedDocument {
+  id            String       @id @default(cuid())
+  type          String
+  locale        String
+  vacancyId     String?
+  vacancy       Vacancy?     @relation(fields: [vacancyId], references: [id], onDelete: SetNull)
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  title         String
+  content       Json
+  guard         Json?
+  edited        Boolean      @default(false)
+  model         String
+  version       String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([type, createdAt(sort: Desc)])
+}
+
+model OAuthState {
+  stateHash  String   @id
+  verifier   String
+  scopes     String[]
+  expiresAt  DateTime
+}
+
+model OAuthAccount {
+  provider     String    @id
+  scopes       String[]
+  refreshToken String
+  accessToken  String
+  expiresAt    DateTime
+  needsReauth  Boolean   @default(false)
+  connectedAt  DateTime  @default(now())
+}
+
+model Confirmation {
+  id          String             @id @default(cuid())
+  action      String
+  payload     Json
+  payloadHash String
+  status      ConfirmationStatus @default(PENDING)
+  createdAt   DateTime           @default(now())
+  expiresAt   DateTime
+  executedAt  DateTime?
+  result      Json?
+}
+
+model Employer {
+  id        String          @id @default(cuid())
+  name      String
+  nameKey   String          @unique
+  nip       String?
+  krs       String?
+  createdAt DateTime        @default(now())
+  checks    EmployerCheck[]
+}
+
+model EmployerCheck {
+  id         String   @id @default(cuid())
+  employerId String
+  employer   Employer @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  registry   String
+  query      String
+  sourceUrl  String
+  found      Boolean
+  result     Json
+  fetchedAt  DateTime @default(now())
+
+  @@index([employerId, fetchedAt(sort: Desc)])
+}
+
+model DailyReport {
+  date      String    @id
+  content   String
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+  attempts  Int       @default(0)
+  error     String?
+}
+
+/// Files already read from private/inbox. The folder itself is mounted read-only.
+model InboxFile {
+  sha256   String   @id
+  name     String
+  at       DateTime @default(now())
+  imported Int      @default(0)
+  error    String?
+}
