@@ -1,0 +1,18 @@
+{
+  "name": "@careerpilot/agent",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": { "source": "./src/agent.ts", "types": "./dist/agent.d.ts", "default": "./dist/agent.js" } },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@careerpilot/services": "workspace:*",
+    "bullmq": "6.9.1",
+    "zod": "4.6.7"
+  }
+}

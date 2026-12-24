@@ -4,6 +4,7 @@ import { AuditService } from './audit.js';
 import { AuthService } from './auth.js';
 import { ConfirmationService } from './confirmations.js';
 import type { Ctx, TaskName } from './context.js';
+import { DashboardService } from './dashboard.js';
 import { DocumentService } from './documents.js';
 import { EmbeddingService, type Embedder } from './embeddings.js';
 import { EmployerService } from './employers.js';
@@ -29,6 +30,7 @@ export function createServices(ctx: Ctx) {
   const applications = new ApplicationService(ctx, audit);
   const schedule = new ScheduleService(ctx, audit, applications);
   const google = new GoogleService(ctx, audit);
+  const ai = new AiService(ctx, audit);
   return {
     ctx,
     audit,
@@ -43,7 +45,8 @@ export function createServices(ctx: Ctx) {
     inbox: new InboxService(ctx, audit, files, sources, vacancies),
     tables: new TableService(ctx, audit),
     mail: new MailService(ctx, audit, applications, vacancies),
-    ai: new AiService(ctx, audit),
+    ai,
+    dashboard: new DashboardService(ctx, vacancies, schedule, ai),
     documents: new DocumentService(ctx, audit, profile),
     employers: new EmployerService(ctx, audit),
     confirmations: new ConfirmationService(ctx, audit, google, schedule),
