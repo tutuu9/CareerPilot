@@ -15,7 +15,7 @@ const request: AiRequest<z.infer<typeof schema>> = { task: 'SCORE_BATCH', tier: 
 let counter = 0;
 const setup = (mode: string) => {
   const log = join(directory, `${mode}-${(counter += 1)}.json`);
-  const provider = new ClaudeCliProvider({ command: [process.execPath, fake, mode, log], models: { fast: 'haiku', smart: 'opus' }, timeoutMs: 8000 });
+  const provider = new ClaudeCliProvider({ command: [process.execPath, fake, mode, log], models: { fast: 'haiku', smart: 'opus' }, timeoutMs: 8000, retryMs: 10 });
   return { provider, log, seen: () => JSON.parse(readFileSync(log, 'utf8')) as { args: string[]; env: string[]; input: string; cwd: string } };
 };
 
@@ -66,8 +66,13 @@ describe('ClaudeCliProvider', () => {
     ['signed-out', 'CLAUDE_SIGN_IN'],
     ['wrong-shape', 'CLAUDE_FORMAT word, count'],
     ['silent', 'CLAUDE_NO_ANSWER'],
+    ['broken', 'CLAUDE_ERROR 500'],
   ])('names the problem: %s', async (mode, message) => {
     await expect(setup(mode).provider.run(request)).rejects.toThrow(message);
+  });
+
+  it('tries once more after a temporary failure', async () => {
+    expect(await setup('overloaded-once').provider.run(request)).toMatchObject({ data: { count: 2 } });
   });
 
   it('reports a missing program', async () => {

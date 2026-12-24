@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 
 const GMAIL = 'mcp__claude_ai_Gmail__';
@@ -34,6 +35,8 @@ export interface ClaudeCliOptions {
   command: string[];
   models: { fast: string; smart: string };
   timeoutMs?: number;
+  /** Pause before the only repeated attempt. */
+  retryMs?: number;
 }
 
 /** Runs the Claude Code installed on this computer, under its owner's own sign-in. */
@@ -44,7 +47,18 @@ export class ClaudeCliProvider implements AiProvider {
 
   constructor(private readonly options: ClaudeCliOptions) {}
 
+  /** A dropped connection or an overloaded service gets one more try. */
   async run<T>(request: AiRequest<T>): Promise<AiResult<T>> {
+    try {
+      return await this.attempt(request);
+    } catch (error) {
+      if (!(error instanceof AiProviderError) || !/^CLAUDE_(ERROR|NO_ANSWER)/.test(error.message)) throw error;
+      await sleep(this.options.retryMs ?? 5000);
+      return this.attempt(request);
+    }
+  }
+
+  private async attempt<T>(request: AiRequest<T>): Promise<AiResult<T>> {
     const gmail = request.access === 'gmail-read';
     const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(request.schema, { target: 'draft-7', io: 'input' }) as Record<string, unknown>;
     const args = [
@@ -64,7 +78,9 @@ export class ClaudeCliProvider implements AiProvider {
       const reason = result.result ?? '';
       if (/\b(usage|session|weekly|daily|opus|rate)\b[^.\n]{0,40}\blimit|limit (reached|resets)|hit your limit/i.test(reason)) throw new AiLimitError();
       if (/\b(log ?in|\/login|authenticat|oauth|credential)/i.test(reason)) throw new AiProviderError('CLAUDE_SIGN_IN');
-      throw new AiProviderError(result.is_error ? 'CLAUDE_ERROR' : 'CLAUDE_NO_ANSWER');
+      /* Only the status code: the rest of the message may quote the input. */
+      const status = /API Error:? (\d{3})/.exec(reason)?.[1];
+      throw new AiProviderError(result.is_error ? `CLAUDE_ERROR${status ? ` ${status}` : ''}` : 'CLAUDE_NO_ANSWER');
     }
     const parsed = request.schema.safeParse(result.structured_output);
     if (!parsed.success) throw new AiProviderError(`CLAUDE_FORMAT ${parsed.error.issues.slice(0, 3).map((issue) => issue.path.join('.')).join(', ')}`);

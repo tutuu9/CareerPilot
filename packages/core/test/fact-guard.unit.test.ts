@@ -62,6 +62,12 @@ describe('guardLetter', () => {
   it('blocks tools found neither in the profile nor in the job', () => {
     expect(codes(guardLetter(letter(claim('You use Terraform', [], 'VACANCY')), context))).toContain('SKILL_NOT_IN_FACTS');
   });
+  it('reads a name up to the full stop and knows its case endings', () => {
+    const vacancyText = 'Bałtycka Automatyka, Gdańsk. Szukamy osoby do n8n.';
+    const text = 'Piszę w sprawie pracy w Gdańsku. Zainteresowało mnie, jak działa Bałtyckiej Automatyce n8n.';
+    expect(guardLetter(letter(claim(text, [], 'VACANCY')), { ...context, vacancyText, company: 'Bałtycka Automatyka' }).issues).toEqual([]);
+    expect(guardLetter(letter(claim('I liked my time at Bałtycka Fabryka.')), { ...context, vacancyText }).issues.map((issue) => issue.value)).toEqual(['Bałtycka Fabryka']);
+  });
   it('keeps contact details out of generated text', () => {
     expect(codes(guardLetter(letter(claim('Write to me: a@example.com')), context))).toContain('CONTACT_IN_TEXT');
   });

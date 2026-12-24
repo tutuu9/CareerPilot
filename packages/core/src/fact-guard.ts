@@ -38,10 +38,11 @@ export interface GuardContext {
 }
 
 const NUMBER = /\d+(?:[.,]\d+)?/g;
-/** Capitalised words inside a sentence: companies, products, schools. */
-const NAME = /(?<=[\p{L}\p{N},;:)"”»]\s)(?:\p{Lu}[\p{L}\p{N}.&-]*\p{L}[\p{L}\p{N}.&-]*)(?:\s\p{Lu}[\p{L}\p{N}.&-]+)*/gu;
+/** Capitalised words inside a sentence: companies, products, schools. A full stop ends the name. */
+const NAME = /(?<=[\p{L}\p{N},;:)"”»]\s)\p{Lu}(?=[\p{N}.&-]*\p{L})[\p{L}\p{N}]*(?:[.&-][\p{L}\p{N}]+)*(?:\s\p{Lu}[\p{L}\p{N}]*(?:[.&-][\p{L}\p{N}]+)*)*/gu;
 
 const factText = (fact: ProfileFact) => [fact.title, fact.detail, fact.level, fact.period, fact.url, ...fact.tags].filter(Boolean).join('\n');
+const wordsOf = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1);
 const numbersIn = (text: string) => (text.match(NUMBER) ?? []).map((value) => value.replace(',', '.'));
 
 export class FactGuard {
@@ -118,12 +119,13 @@ export class FactGuard {
 
     /* A name taken from the vacancy is no proof that the owner has worked with it. */
     const own = claim.about === 'PROFILE';
-    const known = fold([this.profileText, this.context.company ?? '', own ? '' : this.context.vacancyText].join('\n'));
+    const known = [...new Set(wordsOf([this.profileText, this.context.company ?? '', own ? '' : this.context.vacancyText].join('\n')))];
     for (const [name] of claim.text.matchAll(NAME)) {
       /* Technologies were checked above. */
       if (findSkills(name).length > 0) continue;
-      const stem = fold(name).slice(0, Math.max(4, fold(name).length - 3));
-      if (!known.includes(stem)) this.add(own ? 'error' : 'warning', 'NAME_NOT_IN_FACTS', path, claim.text, name);
+      /* Polish and Russian change the ends of words. */
+      const missing = wordsOf(name).some((word) => !known.some((entry) => entry.startsWith(word.slice(0, Math.max(4, word.length - 3)))));
+      if (missing) this.add(own ? 'error' : 'warning', 'NAME_NOT_IN_FACTS', path, claim.text, name);
     }
   }
 

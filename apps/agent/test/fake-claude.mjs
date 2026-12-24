@@ -1,5 +1,5 @@
 // Stand-in for the Claude CLI. The first argument picks the behaviour, the second is a log file.
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 
 const [mode, log, ...args] = process.argv.slice(2);
 const print = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
@@ -7,6 +7,7 @@ if (args[0] === '--version') {
   console.log('9.9.9 (Fake Claude)');
   process.exit(0);
 }
+const repeated = existsSync(log);
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 writeFileSync(log, JSON.stringify({ args, env: Object.keys(process.env), input, cwd: process.cwd() }));
@@ -29,6 +30,8 @@ const answers = {
   'wrong-shape': { ...result, structured_output: { word: 5 } },
   limit: { ...result, is_error: true, result: "You've hit your limit · resets 3pm" },
   'signed-out': { ...result, is_error: true, result: 'Invalid API key · Please run /login' },
+  broken: { ...result, is_error: true, result: 'API Error: 500 secret vacancy text' },
+  ...(repeated ? {} : { 'overloaded-once': { ...result, is_error: true, result: 'API Error: 529 Overloaded' } }),
   silent: null,
 };
 const answer = mode in answers ? answers[mode] : answers.ok;

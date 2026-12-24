@@ -118,6 +118,9 @@ const require = createRequire(import.meta.url);
 /** Fonts travel with the app: the built-in PDF fonts have no Polish or Cyrillic letters. */
 const font = (name: string) => require.resolve(`dejavu-fonts-ttf/ttf/${name}.ttf`);
 
+/** Joined letters such as "fi" are lost when a job site reads the text of the file. */
+const PLAIN_LETTERS = { liga: false, dlig: false, clig: false } as unknown as PDFKit.Mixins.OpenTypeFeatures[];
+
 export function renderPdf(printable: PrintableDocument): Promise<Buffer> {
   const pdf = new PDFDocument({ size: 'A4', margins: { top: 50, bottom: 50, left: 56, right: 56 }, info: { Title: printable.type, Author: printable.name || 'CareerPilot' }, lang: printable.locale });
   pdf.registerFont('regular', font('DejaVuSans')).registerFont('bold', font('DejaVuSans-Bold'));
@@ -129,12 +132,15 @@ export function renderPdf(printable: PrintableDocument): Promise<Buffer> {
   });
   const left = pdf.page.margins.left;
   const width = pdf.page.width - left - pdf.page.margins.right;
-  const write = (face: string, size: number, color: string, text: string, x = left, limit = width) => pdf.font(face).fontSize(size).fillColor(color).text(text, x, pdf.y, { width: limit, lineGap: 1.5 });
+  const write = (face: string, size: number, color: string, text: string, x = left, limit = width) => pdf.font(face).fontSize(size).fillColor(color).text(text, x, pdf.y, { width: limit, lineGap: 1.5, features: PLAIN_LETTERS });
   /* A heading or an entry title must not stay alone at the bottom of a page. */
   const reserve = (height: number) => {
     if (pdf.y + height > pdf.page.height - pdf.page.margins.bottom) pdf.addPage();
   };
+  let previous = '';
   for (const block of layout(printable)) {
+    if (block.kind === 'entry' && previous !== 'heading') pdf.moveDown(0.4);
+    previous = block.kind;
     switch (block.kind) {
       case 'title':
         write('bold', 19, '#111111', block.text);
