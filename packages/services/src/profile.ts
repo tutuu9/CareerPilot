@@ -50,6 +50,8 @@ async function readCv(buffer: Buffer): Promise<{ text: string; mime: string }> {
   throw new AppError('FILE_TYPE');
 }
 
+const QUIET_MS = 3 * 60_000;
+
 export class ProfileService {
   constructor(
     private readonly ctx: Ctx,
@@ -169,7 +171,9 @@ export class ProfileService {
     return fresh.length;
   }
 
-  private changed(): Promise<void> {
-    return this.ctx.queues.task('rescore');
+  private async changed(): Promise<void> {
+    await this.ctx.queues.task('rescore');
+    /* AI waits until the owner stops editing: a half-filled profile gives useless scores. */
+    await this.ctx.queues.task('score', {}, QUIET_MS);
   }
 }

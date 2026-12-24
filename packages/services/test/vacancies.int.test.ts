@@ -65,13 +65,14 @@ describe('intake', () => {
 
   it('proposes near-identical postings for review instead of merging them', async () => {
     const { vacancies, embeddings } = app.services;
-    await vacancies.ingest('rss', [job('1', { company: 'Acme', title: 'AI Operator' }), job('2', { company: '', title: 'Operator AI' }), job('3', { company: 'Globex', title: 'AI Operator' })]);
+    await vacancies.ingest('rss', [job('1', { company: 'Acme', title: 'AI Operator' }), job('2', { company: '', title: 'Operator AI' }), job('3', { company: 'Globex', title: 'AI Operator' }), job('4', { company: 'Acme', title: 'VP, AI Safety' })]);
     const near = (seed: number) => Array.from({ length: 384 }, (_, index) => (index === 0 ? 1 : index === 1 ? seed / 100 : 0));
-    expect(await embeddings.run({ embed: async (texts) => texts.map((_, index) => near(index)) })).toEqual({ embedded: 3, candidates: 2 });
+    /* Another company, or another job of the same company with the same text about itself, is not a duplicate. */
+    expect(await embeddings.run({ embed: async (texts) => texts.map((_, index) => near(index)) })).toEqual({ embedded: 4, candidates: 2 });
     const [pair] = await vacancies.duplicateCandidates();
-    expect((await list()).total).toBe(3);
+    expect((await list()).total).toBe(4);
     await vacancies.resolveDuplicate(pair!.id, true);
-    expect((await list()).total).toBe(2);
+    expect((await list()).total).toBe(3);
     expect((await vacancies.get(pair!.aId)).similar.length).toBeGreaterThan(0);
   });
 });
@@ -106,7 +107,7 @@ describe('filters', () => {
     const facts = await profile.facts();
     app.tasks.length = 0;
     await profile.confirmFacts(facts.map((fact) => fact.id));
-    expect(app.tasks).toEqual([{ name: 'rescore', data: {} }]);
+    expect(app.tasks.map((task) => task.name)).toEqual(['rescore', 'score']);
     await runTask(app.services, 'rescore', {}, null);
     expect((await list({ q: 'gdansk' })).items[0]!.score!).toBeGreaterThan(before);
   });

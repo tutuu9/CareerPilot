@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalizeUrl, contentHashOf, diffVacancy, enrich, findCities, findContracts, findEmployment, findLanguageRequirements, findSalary, findSeniority, findSkills, findWorkMode, fixMojibake, htmlToText, monthlyPln, normalizeCompany, normalizeTitle, parseSalary, rawVacancySchema } from '../src/index.js';
+import { canonicalizeUrl, contentHashOf, diffVacancy, enrich, findCities, findContracts, findEmployment, findLanguageRequirements, findSalary, findSeniority, findSkills, findWorkMode, fixMojibake, htmlToText, monthlyPln, normalizeCompany, normalizeTitle, parseSalary, rawVacancySchema, wordOverlap } from '../src/index.js';
 
 describe('htmlToText', () => {
   it('keeps structure and drops scripts', () => {
@@ -11,6 +11,14 @@ describe('fixMojibake', () => {
   it('repairs broken UTF-8 and leaves correct text alone', () => {
     expect(fixMojibake('NVIDIA\u00e2\u0080\u0099s')).toBe('NVIDIA’s');
     expect(fixMojibake('Żółć, Ârea, über, Привет')).toBe('Żółć, Ârea, über, Привет');
+  });
+});
+
+describe('wordOverlap', () => {
+  it('separates a reworded title from another job of the same company', () => {
+    expect(wordOverlap('Junior AI Automation Specialist', 'AI Automation Specialist (junior, m/k)')).toBeGreaterThanOrEqual(0.5);
+    expect(wordOverlap('Principal Product Manager, AI Systems (Remote)', 'Sr. Director, Technical Program Management - AI Systems (Remote)')).toBeLessThan(0.3);
+    expect(wordOverlap('', '')).toBe(0);
   });
 });
 

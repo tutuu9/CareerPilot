@@ -3,11 +3,12 @@ import type { Db } from '@careerpilot/db';
 import { DateTime } from 'luxon';
 import type { Config } from './config.js';
 
-export const TASKS = ['sources.tick', 'source.run', 'inbox', 'embed', 'rescore', 'mail', 'reminders', 'report', 'cleanup'] as const;
+export const TASKS = ['sources.tick', 'source.run', 'inbox', 'embed', 'rescore', 'score', 'mail', 'reminders', 'report', 'cleanup'] as const;
 export type TaskName = (typeof TASKS)[number];
 
 export interface Queues {
-  task(name: TaskName, data?: Record<string, unknown>): Promise<void>;
+  /** With a delay, a repeated call starts the wait again. */
+  task(name: TaskName, data?: Record<string, unknown>, delayMs?: number): Promise<void>;
   ai(jobId: string, delayMs?: number): Promise<void>;
 }
 

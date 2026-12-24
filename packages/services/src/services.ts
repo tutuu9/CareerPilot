@@ -80,6 +80,8 @@ export async function runTask(services: Services, name: TaskName, data: Record<s
       return embedder ? services.embeddings.run(embedder) : 'off';
     case 'rescore':
       return services.vacancies.applyRules();
+    case 'score':
+      return services.ai.scoreAutomatically();
     case 'mail':
       return services.ai.syncMail({ auto: true });
     case 'reminders':

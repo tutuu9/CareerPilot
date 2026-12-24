@@ -31,9 +31,10 @@ export function createQueues(url: string): BullQueues {
   return {
     tasks,
     aiQueue,
-    async task(name: TaskName, data = {}) {
+    async task(name: TaskName, data = {}, delayMs = 0) {
       /* The same task waiting twice is one task. */
-      await tasks.add(name, data, { deduplication: { id: `${name}:${JSON.stringify(data)}` } });
+      const id = `${name}:${JSON.stringify(data)}`;
+      await tasks.add(name, data, delayMs > 0 ? { delay: delayMs, deduplication: { id, ttl: delayMs, extend: true, replace: true } } : { deduplication: { id } });
     },
     async ai(jobId, delayMs = 0) {
       await aiQueue.add('run', { jobId }, { jobId: delayMs > 0 ? `${jobId}-retry-${Date.now()}` : jobId, delay: delayMs });

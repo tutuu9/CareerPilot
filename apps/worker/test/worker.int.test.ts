@@ -1,4 +1,4 @@
-import { createQueues, type AiProvider } from '@careerpilot/services';
+import { createQueues, type AiProvider, type BullQueues } from '@careerpilot/services';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ let app: TestApp;
 let close: Array<() => Promise<unknown>> = [];
 let agent: Agent;
 let folder: string;
+let queues: BullQueues;
 
 const provider: AiProvider = {
   name: 'fake',
@@ -25,7 +26,7 @@ beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'cp-'));
   app = await createTestApp({ PRIVATE_DIR: folder });
   /* Real queues on real Redis; only the outside world is replaced. */
-  const queues = createQueues(inject('redisUrl'));
+  queues = createQueues(inject('redisUrl'));
   await queues.tasks.obliterate({ force: true });
   await queues.aiQueue.obliterate({ force: true });
   app.ctx.queues = queues;
@@ -59,4 +60,12 @@ it('goes from a scheduled check to a scored vacancy without anyone clicking', as
 it('shows the agent as online and publishes the allowed sites for the browser import', async () => {
   expect(await app.services.ai.status()).toMatchObject({ online: true, heartbeat: { provider: 'fake', version: 'test', problem: null } });
   expect(JSON.parse(await readFile(join(folder, 'allowed-sites.json'), 'utf8'))).toEqual({ sites: [] });
+});
+
+it('scores again only when the owner has stopped editing the profile', async () => {
+  for (let edit = 0; edit < 3; edit += 1) await app.ctx.queues.task('score', {}, 60_000);
+  const waiting = (await queues.tasks.getDelayed()).filter((job) => job.name === 'score');
+  expect(waiting).toHaveLength(1);
+  expect(waiting[0]!.timestamp + waiting[0]!.delay - Date.now()).toBeGreaterThan(55_000);
+  await waiting[0]!.remove();
 });

@@ -1,4 +1,4 @@
-import { normalizeCompany } from '@careerpilot/core';
+import { normalizeCompany, wordOverlap } from '@careerpilot/core';
 import type { Ctx } from './context.js';
 
 export interface Embedder {
@@ -7,8 +7,12 @@ export interface Embedder {
 }
 
 const BATCH = 16;
-/** e5 vectors sit close together, so only near-identical texts pass. */
-export const DUPLICATE_SIMILARITY = 0.95;
+/**
+ * Measured on 28 real postings (24.12.2026). Copies with a cut text, a hidden company or an agency's intro: 0.916 and up.
+ * Different companies: 0.895 at most. Different jobs of one company reach 0.96 through shared text about the company, so titles count too.
+ */
+const DUPLICATE_SIMILARITY = 0.92;
+const TITLE_OVERLAP = 0.5;
 
 export class EmbeddingService {
   constructor(private readonly ctx: Ctx) {}
@@ -33,16 +37,16 @@ export class EmbeddingService {
   }
 
   private async propose(id: string): Promise<number> {
-    const neighbours = await this.ctx.db.$queryRaw<Array<{ id: string; company: string; mine: string; similarity: number }>>`
-      SELECT v."id", v."company", me."company" AS "mine", 1 - (v."embedding" <=> me."embedding") AS "similarity"
-      FROM "Vacancy" v, (SELECT "embedding", "company", "isDemo", "duplicateOfId" FROM "Vacancy" WHERE "id" = ${id}) me
+    const neighbours = await this.ctx.db.$queryRaw<Array<{ id: string; title: string; company: string; myTitle: string; myCompany: string; similarity: number }>>`
+      SELECT v."id", v."title", v."company", me."title" AS "myTitle", me."company" AS "myCompany", 1 - (v."embedding" <=> me."embedding") AS "similarity"
+      FROM "Vacancy" v, (SELECT "embedding", "title", "company", "isDemo", "duplicateOfId" FROM "Vacancy" WHERE "id" = ${id}) me
       WHERE v."id" <> ${id} AND v."embedding" IS NOT NULL AND me."duplicateOfId" IS NULL
         AND v."duplicateOfId" IS NULL AND v."status" <> 'EXPIRED' AND v."isDemo" = me."isDemo"
       ORDER BY v."embedding" <=> me."embedding" LIMIT 5`;
     let created = 0;
-    for (const { id: other, company, mine, similarity } of neighbours) {
-      const [a, b] = [normalizeCompany(company), normalizeCompany(mine)];
-      if (similarity < DUPLICATE_SIMILARITY || (a !== '' && b !== '' && a !== b)) continue;
+    for (const { id: other, title, company, myTitle, myCompany, similarity } of neighbours) {
+      const [a, b] = [normalizeCompany(company), normalizeCompany(myCompany)];
+      if (similarity < DUPLICATE_SIMILARITY || wordOverlap(title, myTitle) < TITLE_OVERLAP || (a !== '' && b !== '' && a !== b)) continue;
       const [aId, bId] = [id, other].sort() as [string, string];
       const { count } = await this.ctx.db.duplicateCandidate.createMany({ data: [{ aId, bId, similarity }], skipDuplicates: true });
       created += count;

@@ -73,6 +73,13 @@ export function fold(text: string): string {
     .trim();
 }
 
+/** Share of common words between two short texts, 0-1. */
+export function wordOverlap(a: string, b: string): number {
+  const [first, second] = [a, b].map((text) => new Set(fold(text).match(/[\p{L}\d+#]+/gu) ?? [])) as [Set<string>, Set<string>];
+  const common = [...first].filter((word) => second.has(word)).length;
+  return common === 0 ? 0 : common / (first.size + second.size - common);
+}
+
 export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
