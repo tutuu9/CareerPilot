@@ -1,0 +1,18 @@
+# Personal data and secrets never enter an image
+private
+backups
+.env
+.env.*
+.git
+.github
+.claude
+docs
+**/node_modules
+**/dist
+**/.next
+**/test
+**/src/generated
+**/*.tsbuildinfo
+playwright-report
+test-results
+*.md
