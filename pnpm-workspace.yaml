@@ -13,3 +13,4 @@ allowBuilds:
   onnxruntime-node: false
   sharp: false
   '@swc/core': false
+  '@parcel/watcher': false
