@@ -868,6 +868,7 @@
     "report_test_sent": "Wysłano test do Telegrama",
     "source_updated": "Zmieniono ustawienia źródła",
     "table_imported": "Zaimportowano tabelę",
+    "outreach_skipped": "Pominięto firmy",
     "table_exported": "Wyeksportowano tabelę",
     "vacancy_hidden": "Ukryto ofertę",
     "vacancy_imported": "Dodano ofertę ręcznie",

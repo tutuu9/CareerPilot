@@ -2,7 +2,7 @@
 
 Личная система поиска работы. Собирает вакансии из разрешённых источников, объясняет, насколько они подходят, и ведёт отклики до оффера. Работает на вашем компьютере, интерфейс на польском, русском и английском.
 
-*A personal job search system that runs on your own computer: job sources with their rules respected, explained match scores, an application board, read-only Gmail sorting, tailored CVs checked against your confirmed facts. Interface in Polish, Russian and English. It never applies to jobs or sends mail for you.*
+*A personal job search system that runs on your own computer: job sources with their rules respected, explained match scores, an application board, read-only Gmail sorting, tailored CVs checked against your confirmed facts. Interface in Polish, Russian and English. The app itself never applies to jobs or sends mail; a separate `/apply` command for Claude Code does it in your own browser, after you approve the list.*
 
 ![Список вакансий](docs/images/vacancies.png)
 
@@ -23,7 +23,9 @@
 
 ![Страница вакансии: оценка с цитатами, источник и даты, проверка работодателя](docs/images/vacancy.png)
 
-**Чего система не делает:** не отправляет отклики и письма, не меняет почту, не обходит CAPTCHA и вход на сайты.
+**Чего приложение не делает:** не отправляет отклики и письма, не меняет почту, не обходит CAPTCHA и вход на сайты.
+
+**Отправка откликов** вынесена в отдельную команду [`/apply`](docs/integrations/apply.md). Её запускаете вы: Claude Code показывает список, после вашего «да» отправляет отклики из вашего Chrome и Gmail и записывает каждый в CareerPilot. CAPTCHA и вход остаются за вами.
 
 ## Запуск
 
@@ -74,6 +76,7 @@
 | Telegram | Ежедневный отчёт | [telegram.md](docs/integrations/telegram.md) |
 | Adzuna, Jooble, RSS | Больше вакансий, в том числе польских | [job-sources.md](docs/integrations/job-sources.md) |
 | Chrome | Вакансии с открытой вами страницы | [browser.md](docs/integrations/browser.md) |
+| Команда `/apply` | Отправка откликов по вашему списку | [apply.md](docs/integrations/apply.md) |
 | Anthropic API | AI по ключу вместо подписки | [ai.md](docs/integrations/ai.md) |
 
 ## Данные и безопасность

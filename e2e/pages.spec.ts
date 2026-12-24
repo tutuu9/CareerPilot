@@ -25,8 +25,9 @@ for (const [locale, title] of Object.entries(TITLES)) {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.getByRole('status', { name: /.+/ })).toHaveCount(0);
       await page.setViewportSize({ width: 375, height: 800 });
-      const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(wider, `${path} is wider than the phone`).toBeLessThanOrEqual(0);
+      /* Charts follow the new width a frame later; a real overflow stays. */
+      const wider = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      await expect.poll(wider, { message: `${path} is wider than the phone`, timeout: 3000 }).toBeLessThanOrEqual(0);
     }
     expect(problems).toEqual([]);
   });

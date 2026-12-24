@@ -868,6 +868,7 @@
     "report_test_sent": "Тест отправлен в Telegram",
     "source_updated": "Изменены настройки источника",
     "table_imported": "Импортирована таблица",
+    "outreach_skipped": "Пропущены фирмы",
     "table_exported": "Экспортирована таблица",
     "vacancy_hidden": "Скрыта вакансия",
     "vacancy_imported": "Вакансия добавлена вручную",

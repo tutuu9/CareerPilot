@@ -14,4 +14,5 @@ export type { ImportRow } from './tables.js';
 export type { GoogleFeature } from './google.js';
 export { seedDemo, removeDemo } from './demo.js';
 export { layout, renderDocx, renderPdf, type PrintableDocument } from './render.js';
+export { candidateSchema, DAILY_LIMIT, outreachEntrySchema, type Candidate, type OutreachEntry, type Verdict } from './outreach.js';
 export { createContext } from './create-context.js';

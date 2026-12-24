@@ -19,6 +19,7 @@
     "db:generate": "pnpm --filter @careerpilot/db run generate",
     "db:migrate": "pnpm --filter @careerpilot/db run migrate:deploy",
     "build:agent": "pnpm --filter \"@careerpilot/agent...\" run build",
+    "outreach": "node --env-file=.env scripts/outreach.mjs",
     "agent": "node --env-file=.env apps/agent/dist/main.js",
     "demo": "docker compose exec worker node apps/worker/dist/demo.js",
     "backup": "node scripts/backup.mjs",

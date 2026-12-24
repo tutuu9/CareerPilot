@@ -16,7 +16,7 @@ export class OwnerDataService {
   /** All records as JSON. Password hash, sessions and tokens stay out: they are keys, not data. */
   async export(): Promise<{ filename: string; body: string }> {
     const { db } = this.ctx;
-    const [profile, facts, cvs, vacancies, scores, applications, reminders, interviews, mails, documents, employers, reports, sources] = await Promise.all([
+    const [profile, facts, cvs, vacancies, scores, applications, reminders, interviews, mails, documents, employers, reports, sources, settings] = await Promise.all([
       db.profile.findMany(),
       db.fact.findMany(),
       db.document.findMany(),
@@ -30,9 +30,10 @@ export class OwnerDataService {
       db.employer.findMany({ include: { checks: true } }),
       db.dailyReport.findMany(),
       db.source.findMany(),
+      db.setting.findMany(),
     ]);
     await this.audit.log('owner', 'data.exported', {}, { kind: 'all', format: 'json' });
-    const body = JSON.stringify({ exportedAt: this.ctx.now(), profile, facts, cvs, vacancies, scores, applications, reminders, interviews, mails, documents, employers, reports, sources }, null, 2);
+    const body = JSON.stringify({ exportedAt: this.ctx.now(), profile, facts, cvs, vacancies, scores, applications, reminders, interviews, mails, documents, employers, reports, sources, settings }, null, 2);
     return { filename: `careerpilot-data-${dayKey(this.ctx)}.json`, body };
   }
 

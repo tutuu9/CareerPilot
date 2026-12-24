@@ -12,6 +12,7 @@ import { PrivateFiles } from './files.js';
 import { GoogleService } from './google.js';
 import { InboxService } from './inbox.js';
 import { MailService } from './mail.js';
+import { OutreachService } from './outreach.js';
 import { OwnerDataService } from './owner-data.js';
 import { ProfileService } from './profile.js';
 import { ReportService } from './report.js';
@@ -51,6 +52,7 @@ export function createServices(ctx: Ctx) {
     employers: new EmployerService(ctx, audit),
     confirmations: new ConfirmationService(ctx, audit, google, schedule),
     report: new ReportService(ctx, audit, auth),
+    outreach: new OutreachService(ctx, audit, applications, vacancies, sources),
     ownerData: new OwnerDataService(ctx, audit, auth, google),
     embeddings: new EmbeddingService(ctx),
   };
