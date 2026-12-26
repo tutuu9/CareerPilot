@@ -2,7 +2,7 @@
 name: apply
 description: Applies for jobs for the owner in their own Chrome and Gmail, by the owner's rules, and records every application in CareerPilot. Started by the owner only.
 disable-model-invocation: true
-argument-hint: "[how many, 1 to 20] [letters | jobs | shops]"
+argument-hint: "[how many, 1 to 20] [letters | jobs | shops] [cv=FOLDER] [sites=a.pl,b.pl] [send=cv | cv-message]"
 allowed-tools: Read(./private/apply.md) Read(./private/apply/**) Write(./private/apply/**) Bash(node --env-file=.env scripts/outreach.mjs *) PowerShell(node --env-file=.env scripts/outreach.mjs *)
 ---
 
@@ -15,6 +15,14 @@ Answer in the owner's language. Defaults: 10 applications, `letters` and `jobs`.
 - `letters`: unasked letters to companies, sent from the owner's Gmail.
 - `jobs`: IT postings on job boards.
 - `shops`: shop and service jobs. Only when the owner asks for them.
+
+The button in CareerPilot adds the owner's choice. Keep to it; without a part, use the default:
+
+- `cv=NAME`: the only PDF in `private/cv/NAME/`. Default: the CV that `private/apply.md` names for this kind of job. If the folder is missing or holds another number of PDFs, stop and ask.
+- `sites=…`: only these boards, and only if they are in `allowedSites`. Default: the boards from `private/apply.md`.
+- `send=cv`: the CV and the required answers, no message. `send=cv-message` (default): also a short message where the form has a field for it.
+
+The choice is not the "yes" to the list. Step 3 always comes before sending.
 
 ## 1. Before you start
 
@@ -49,6 +57,14 @@ One application at a time, in the order of the list.
 **Letters.** From the owner's Gmail, to one company per message, never with others in copy. Attach the CV from `private/apply.md`; check the file name. Give a concrete reason for writing to this company, taken from its site. Leave 60 to 90 seconds between letters. A letter counts as sent when Gmail has returned its id.
 
 **Forms.** Fill in only what the rules or the owner's answers say. Before the last button check: the right job, the right CV file (boards like to attach an old one), no marketing consent ticked. An application counts as sent when the page or a mail confirms it.
+
+**Pracuj.pl.**
+- Do not use the quick apply button: it sends the account's default CV without showing it. Open the full form with the pencil next to it.
+- The form shows a saved CV under the same file name. Compare its date, and replace it with the chosen file. On eRecruiter forms: remove the file, then upload.
+- Forms on pracuj.pl itself take a CV only from the account, which holds six. When it is full, never delete one yourself: ask the owner. If the CV is optional there, attach the chosen file under "Dodatkowe załączniki".
+- Phone without spaces.
+
+**OLX.** The form offers the last CV used. Check which one it is and replace it if needed.
 
 **Record at once**, before the next one: write `private/apply/result.json` and run `outreach.mjs record private/apply/result.json`.
 

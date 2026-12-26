@@ -53,6 +53,8 @@ interface SkippedCompany {
   reason: string;
 }
 
+/** "Silky Coders (LPP)" and "Silky Coders" are one company. */
+const companyKey = (name: string) => normalizeCompany(name.replace(/\([^)]*\)/g, ' ')) || normalizeCompany(name);
 const canonical = (url: string) => (URL.canParse(url) ? canonicalizeUrl(url) : '');
 const siteOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, '') : '');
 const mailDomain = (email: string) => {
@@ -147,13 +149,13 @@ export class OutreachService {
   }
 
   private judge(candidate: Candidate, book: Awaited<ReturnType<OutreachService['book']>>) {
-    const company = normalizeCompany(candidate.company);
+    const company = companyKey(candidate.company);
     const title = normalizeTitle(candidate.title);
     const url = canonical(candidate.url);
     const email = candidate.email.toLowerCase();
     /* The address of a posting belongs to the job board, so only a letter compares sites. */
     const sites = [mailDomain(email), candidate.title ? '' : siteOf(candidate.url)].filter(Boolean);
-    const sameCompany = (name: string) => company !== '' && normalizeCompany(name) === company;
+    const sameCompany = (name: string) => company !== '' && companyKey(name) === company;
     const samePosting = (row: { company: string; title: string }, address: string) => (url !== '' && candidate.title !== '' && address === url) || (title !== '' && sameCompany(row.company) && normalizeTitle(row.title) === title);
 
     const same = book.applications.find((row) => samePosting(row, row.vacancy?.canonicalUrl || canonical(row.url ?? '')) || (email !== '' && title === '' && row.contact.toLowerCase() === email));

@@ -8,7 +8,7 @@ const okJob = (id: string, position: string, company: string, description: strin
 
 /** The outside world of the test. The second edition of the feed changes one posting. */
 export function createNetwork() {
-  const state = { edition: 1, telegram: [] as string[], calendar: [] as Array<Record<string, unknown>> };
+  const state = { edition: 1, telegram: [] as string[], calendar: [] as Array<Record<string, unknown>>, opened: [] as string[] };
   const routes: Record<string, (url: URL, body: string) => unknown> = {
     'remotive.com': () => ({
       jobs: [

@@ -3,7 +3,7 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { RedisContainer } from '@testcontainers/redis';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cpSync, mkdtempSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -57,7 +57,12 @@ const api = await createApp(services);
 await api.listen(API_PORT, '127.0.0.1');
 await startWorker(services, queues, { embed: async (texts) => texts.map(embed) });
 const provider = new ClaudeCliProvider({ command: [process.execPath, join(root, 'e2e/fake-claude.mjs')], models: { fast: 'haiku', smart: 'opus' } });
-await startAgent(services, provider, await provider.version());
+for (const name of ['IT', 'Shop']) {
+  mkdirSync(join(config.PRIVATE_DIR, 'cv', name), { recursive: true });
+  writeFileSync(join(config.PRIVATE_DIR, 'cv', name, 'CV.pdf'), '%PDF-');
+}
+/* The window with Claude Code is only noted down here. */
+await startAgent(services, provider, await provider.version(), null, async (command) => void network.state.opened.push(command));
 
 /* The build that goes into the container; static files are copied next to it there too. */
 const web = join(root, 'apps/web/.next/standalone/apps/web');

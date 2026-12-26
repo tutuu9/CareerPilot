@@ -8,7 +8,7 @@ import helmet from 'helmet';
 import { AnalyticsController, ApplicationController, ConfirmationController, InterviewController, MailController, ReminderController, TableController } from './controllers/applications.js';
 import { AuthController } from './controllers/auth.js';
 import { ProfileController } from './controllers/profile.js';
-import { AiController, DocumentController, GoogleController, SystemController } from './controllers/system.js';
+import { AiController, ApplyController, DocumentController, GoogleController, SystemController } from './controllers/system.js';
 import { EmployerController, SourceController, VacancyController } from './controllers/vacancies.js';
 import { AccessGuard, ErrorFilter, SERVICES } from './http.js';
 
@@ -17,7 +17,7 @@ class AppModule {
   static with(services: Services): DynamicModule {
     return {
       module: AppModule,
-      controllers: [AuthController, ProfileController, VacancyController, EmployerController, SourceController, ApplicationController, TableController, AnalyticsController, ReminderController, InterviewController, ConfirmationController, MailController, DocumentController, AiController, GoogleController, SystemController],
+      controllers: [AuthController, ProfileController, VacancyController, EmployerController, SourceController, ApplicationController, TableController, AnalyticsController, ReminderController, InterviewController, ConfirmationController, MailController, DocumentController, AiController, ApplyController, GoogleController, SystemController],
       providers: [
         { provide: SERVICES, useValue: services },
         { provide: APP_GUARD, useClass: AccessGuard },

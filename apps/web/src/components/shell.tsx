@@ -1,5 +1,5 @@
 'use client';
-import { BarChart3, Briefcase, CalendarDays, FileText, Gauge, KanbanSquare, LogOut, Mail, Menu, Rss, Settings, UserRound, type LucideIcon } from 'lucide-react';
+import { BarChart3, Briefcase, CalendarDays, FileText, Gauge, KanbanSquare, LogOut, Mail, Menu, Rss, Send, Settings, UserRound, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -14,6 +14,7 @@ const NAV: ReadonlyArray<[string, string, LucideIcon]> = [
   ['/', 'dashboard', Gauge],
   ['/vacancies', 'vacancies', Briefcase],
   ['/applications', 'applications', KanbanSquare],
+  ['/apply', 'apply', Send],
   ['/calendar', 'calendar', CalendarDays],
   ['/mail', 'mail', Mail],
   ['/documents', 'documents', FileText],

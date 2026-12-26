@@ -2,6 +2,7 @@ import { createContext, createQueues, createServices, loadConfig, reasonOf, type
 import { startAgent } from './agent.js';
 import { AnthropicApiProvider } from './anthropic-api.js';
 import { ClaudeCliProvider } from './claude-cli.js';
+import { windowLauncher } from './launch.js';
 
 const config = loadConfig(process.env);
 const queues = createQueues(config.REDIS_URL);
@@ -24,7 +25,10 @@ if (config.AI_PROVIDER === 'anthropic-api') {
   }
 }
 
-const agent = await startAgent(services, provider, version, problem);
+/* The button always uses Claude Code, whatever provider scores the jobs. */
+const program = config.CLAUDE_BIN ?? 'claude';
+const launch = windowLauncher({ program, directory: process.cwd(), check: () => new ClaudeCliProvider({ command: [program], models }).version() });
+const agent = await startAgent(services, provider, version, problem, launch);
 console.info(problem ? `AI agent cannot work: ${problem}` : `AI agent is ready (${provider.name} ${version}). Stop it with Ctrl+C.`);
 
 const stop = async () => {

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const PAGES = ['/', '/vacancies', '/vacancies?view=duplicates', '/vacancies/import', '/applications', '/applications/import', '/calendar', '/mail', '/documents', '/profile', '/analytics', '/sources', '/settings'];
+const PAGES = ['/', '/vacancies', '/vacancies?view=duplicates', '/vacancies/import', '/applications', '/applications/import', '/apply', '/calendar', '/mail', '/documents', '/profile', '/analytics', '/sources', '/settings'];
 const TITLES = { en: 'Today', pl: 'Dziś', ru: 'Сегодня' };
 
 /* Runs after scenario.spec.ts, so the pages show real content. */

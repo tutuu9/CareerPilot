@@ -8,7 +8,7 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 const problems: string[] = [];
-const stand = async (change = '') => (await (await page.request.get(`/__stand${change}`)).json()) as { telegram: string[]; calendar: Array<Record<string, unknown>> };
+const stand = async (change = '') => (await (await page.request.get(`/__stand${change}`)).json()) as { telegram: string[]; calendar: Array<Record<string, unknown>>; opened: string[] };
 const panel = (title: string | RegExp) => page.locator('section').filter({ has: page.getByRole('heading', { name: title }) }).first();
 const openVacancy = async (title: string) => {
   await page.goto('/vacancies');
@@ -241,6 +241,28 @@ test('an employer is checked in public registers', async () => {
   await employer.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(employer.getByText('Czynny')).toBeVisible();
   await expect(employer.getByRole('link', { name: 'Register answer' }).first()).toHaveAttribute('href', /^https:\/\/api-krs\.ms\.gov\.pl/);
+});
+
+test('the apply button hands over exactly what the owner chose', async () => {
+  await page.goto('/apply');
+  const start = page.getByRole('button', { name: 'Find and show the list' });
+  await page.getByLabel('CV', { exact: true }).selectOption('Shop');
+  /* No site is allowed yet. */
+  await expect(page.getByLabel(/^OLX/)).toBeDisabled();
+  await expect(start).toBeDisabled();
+
+  await page.goto('/sources');
+  const olx = page.getByRole('listitem').filter({ hasText: 'OLX' }).getByRole('checkbox');
+  await olx.click();
+  await expect(olx).toBeChecked();
+  await page.goto('/apply');
+  await expect(page.getByLabel('OLX')).toBeChecked();
+  await page.getByLabel('CV', { exact: true }).selectOption('Shop');
+  await page.getByLabel('What goes out').selectOption('cv');
+  await page.getByLabel('How many applications').fill('5');
+  await start.click();
+  await expect(page.getByText(/^The window opened at/)).toContainText('/apply 5 shops cv=Shop sites=olx.pl send=cv');
+  expect((await stand()).opened).toEqual(['/apply 5 shops cv=Shop sites=olx.pl send=cv']);
 });
 
 test('the funnel, exports and the report match the board', async () => {

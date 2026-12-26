@@ -170,6 +170,6 @@ export class ClaudeCliProvider implements AiProvider {
   }
 }
 
-function childEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
+export function childEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
   return { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => PASSED_ENV.has(name.toUpperCase()))), ...extra };
 }

@@ -1,4 +1,4 @@
-import { AppError, generateSchema, type GenerateInput, type Services } from '@careerpilot/services';
+import { AppError, applyRunSchema, generateSchema, type ApplyRun, type GenerateInput, type Services } from '@careerpilot/services';
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -49,6 +49,20 @@ export class AiController {
   @Get('jobs/:id')
   job(@Param('id') id: string) {
     return this.services.ai.job(id);
+  }
+}
+
+@Controller('apply')
+export class ApplyController {
+  constructor(@InjectServices() private readonly services: Services) {}
+  @Get()
+  options() {
+    return this.services.apply.options();
+  }
+  @HttpCode(202)
+  @Post()
+  request(@Body(new ZodPipe(applyRunSchema)) body: ApplyRun) {
+    return this.services.apply.request(body);
   }
 }
 

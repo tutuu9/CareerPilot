@@ -1,4 +1,5 @@
 import { AiService } from './ai.js';
+import { ApplyService } from './apply.js';
 import { ApplicationService } from './applications.js';
 import { AuditService } from './audit.js';
 import { AuthService } from './auth.js';
@@ -32,6 +33,7 @@ export function createServices(ctx: Ctx) {
   const schedule = new ScheduleService(ctx, audit, applications);
   const google = new GoogleService(ctx, audit);
   const ai = new AiService(ctx, audit);
+  const outreach = new OutreachService(ctx, audit, applications, vacancies, sources);
   return {
     ctx,
     audit,
@@ -52,7 +54,8 @@ export function createServices(ctx: Ctx) {
     employers: new EmployerService(ctx, audit),
     confirmations: new ConfirmationService(ctx, audit, google, schedule),
     report: new ReportService(ctx, audit, auth),
-    outreach: new OutreachService(ctx, audit, applications, vacancies, sources),
+    outreach,
+    apply: new ApplyService(ctx, audit, files, sources, outreach, ai),
     ownerData: new OwnerDataService(ctx, audit, auth, google),
     embeddings: new EmbeddingService(ctx),
   };

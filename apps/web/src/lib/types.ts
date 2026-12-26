@@ -21,6 +21,7 @@ export type DocumentItem = Out<Services['documents']['list']>[number];
 export type DocumentDetails = Out<Services['documents']['get']>;
 export type SourcesView = Out<Services['sources']['list']> & { inbox: Out<Services['inbox']['history']> };
 export type AdapterView = SourcesView['adapters'][number];
+export type ApplyOptions = Out<Services['apply']['options']>;
 export type AiStatus = Out<Services['ai']['status']>;
 export type AiJobView = Out<Services['ai']['job']>;
 export type GoogleStatus = Out<Services['google']['status']>;

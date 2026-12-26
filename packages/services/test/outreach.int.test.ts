@@ -22,8 +22,9 @@ describe('outreach', () => {
         { company: 'Other', email: 'anna.firma@gmail.com' },
         { company: 'Acme', title: 'Junior QA', url: 'https://jobs.example.com/qa' },
         { company: 'Acme', title: 'STAŻ' },
+        { company: 'Acme (Grupa X)' },
       ),
-    ).toEqual(['SAME', 'SAME', 'SAME', 'SAME', 'NEW', 'COMPANY', 'SAME']);
+    ).toEqual(['SAME', 'SAME', 'SAME', 'SAME', 'NEW', 'COMPANY', 'SAME', 'SAME']);
   });
 
   it('stores a letter once, with its text, and suggests no follow-up', async () => {

@@ -25,6 +25,24 @@ export class PrivateFiles {
     return files.flat().sort((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime());
   }
 
+  /** Each folder in private/cv that holds exactly one PDF is a CV to choose from, for example IT or Shop. */
+  async cvSets(): Promise<Array<{ name: string; file: string; modifiedAt: Date }>> {
+    const directory = join(this.ctx.config.PRIVATE_DIR, 'cv');
+    const folders = await readdir(directory, { withFileTypes: true }).catch(() => []);
+    const sets = await Promise.all(
+      folders
+        /* The name becomes part of a command line, so letters, digits, - and _ only. */
+        .filter((folder) => folder.isDirectory() && /^[\p{L}\p{N}_-]{1,40}$/u.test(folder.name))
+        .map(async (folder) => {
+          const pdfs = (await readdir(join(directory, folder.name))).filter((name) => extname(name).toLowerCase() === '.pdf');
+          if (pdfs.length !== 1) return [];
+          const { mtime } = await stat(join(directory, folder.name, pdfs[0]!));
+          return [{ name: folder.name, file: pdfs[0]!, modifiedAt: mtime }];
+        }),
+    );
+    return sets.flat().sort((a, b) => a.name.localeCompare(b.name));
+  }
+
   async read(folder: PrivateFolder, name: string): Promise<Buffer> {
     /* The name must come from the list above, so no path can lead outside the folder. */
     const file = (await this.list(folder)).find((entry) => entry.name === basename(name));
