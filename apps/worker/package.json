@@ -1,0 +1,17 @@
+{
+  "name": "@careerpilot/worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": { "source": "./src/worker.ts", "types": "./dist/worker.d.ts", "default": "./dist/worker.js" } },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@careerpilot/services": "workspace:*",
+    "@huggingface/transformers": "4.3.2",
+    "bullmq": "6.9.1"
+  }
+}

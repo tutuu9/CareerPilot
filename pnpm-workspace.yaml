@@ -1,0 +1,16 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Install scripts run only for packages that need them.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  cpu-features: false
+  msgpackr-extract: false
+  protobufjs: false
+  ssh2: false
+  onnxruntime-node: false
+  sharp: false
+  '@swc/core': false
+  '@parcel/watcher': false

@@ -1,0 +1,29 @@
+# Personal data and secrets: never commit
+/private/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/backups/
+
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+packages/db/src/generated/
+
+# Tests and logs
+coverage/
+test-results/
+playwright-report/
+.playwright/
+*.log
+
+# Local tools
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

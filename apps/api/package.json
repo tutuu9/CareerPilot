@@ -1,0 +1,32 @@
+{
+  "name": "@careerpilot/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": { "source": "./src/app.ts", "types": "./dist/app.d.ts", "default": "./dist/app.js" } },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@careerpilot/core": "workspace:*",
+    "@careerpilot/services": "workspace:*",
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/platform-express": "12.7.6",
+    "cookie-parser": "1.4.7",
+    "helmet": "9.0.0",
+    "multer": "2.5.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.0",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.0.0",
+    "@types/supertest": "^7.0.0",
+    "supertest": "7.3.2"
+  }
+}

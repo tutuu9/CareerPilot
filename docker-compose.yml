@@ -1,0 +1,133 @@
+# Every port is published on 127.0.0.1, so other computers cannot connect.
+# "restart: always" brings CareerPilot back after Docker Desktop or the computer restarts. To switch it off: docker compose down.
+name: careerpilot
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+x-server: &server
+  image: careerpilot-server
+  build: { context: ., dockerfile: docker/Dockerfile, target: server }
+  restart: always
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+  volumes:
+    - ./private:/app/private:ro
+    - models:/models
+  depends_on: &ready
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+# ANTHROPIC_API_KEY is left out on purpose: only the agent on the host uses it.
+x-environment: &environment
+  DATABASE_URL: postgresql://careerpilot:${POSTGRES_PASSWORD:?run pnpm run setup}@postgres:5432/careerpilot
+  REDIS_URL: redis://:${REDIS_PASSWORD:?run pnpm run setup}@redis:6379
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?run pnpm run setup}
+  APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+  APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Warsaw}
+  AI_PROVIDER: ${AI_PROVIDER:-claude-cli}
+  AI_MODEL_FAST: ${AI_MODEL_FAST:-haiku}
+  AI_MODEL_SMART: ${AI_MODEL_SMART:-opus}
+  AI_DAILY_JOBS: ${AI_DAILY_JOBS:-60}
+  AI_BATCH_SIZE: ${AI_BATCH_SIZE:-5}
+  AI_MIN_RULE_SCORE: ${AI_MIN_RULE_SCORE:-45}
+  EMBEDDINGS_ENABLED: ${EMBEDDINGS_ENABLED:-true}
+  ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+  ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+  JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
+  JOOBLE_HOST: ${JOOBLE_HOST:-}
+  MAIL_PROVIDER: ${MAIL_PROVIDER:-off}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+  REPORT_TIME: ${REPORT_TIME:-08:30}
+  TZ: ${APP_TIMEZONE:-Europe/Warsaw}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    restart: always
+    environment:
+      POSTGRES_USER: careerpilot
+      POSTGRES_DB: careerpilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run pnpm run setup}
+    ports: ["127.0.0.1:55433:5432"]
+    volumes: ["postgres:/var/lib/postgresql"]
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U careerpilot -d careerpilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    restart: always
+    # noeviction: a full memory must not silently drop queued tasks.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?run pnpm run setup}", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    ports: ["127.0.0.1:56380:6379"]
+    volumes: ["redis:/data"]
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *server
+    restart: "no"
+    working_dir: /app/packages/db
+    command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://careerpilot:${POSTGRES_PASSWORD:?run pnpm run setup}@postgres:5432/careerpilot
+      CHECKPOINT_DISABLE: "1"
+    volumes: []
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *server
+    command: ["node", "apps/api/dist/main.js"]
+    environment: { <<: *environment, HOST: 0.0.0.0 }
+    ports: ["127.0.0.1:4000:4000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *server
+    command: ["node", "apps/worker/dist/main.js"]
+    environment: *environment
+
+  web:
+    image: careerpilot-web
+    build: { context: ., dockerfile: docker/Dockerfile, target: web }
+    restart: always
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    environment:
+      TZ: ${APP_TIMEZONE:-Europe/Warsaw}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/icon.svg').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres:
+  redis:
+  models:

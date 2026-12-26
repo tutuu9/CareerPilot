@@ -1,0 +1,40 @@
+{
+  "name": "careerpilot",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@11.1.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "build": "pnpm -r --workspace-concurrency=4 run build",
+    "build:libs": "pnpm --filter \"./packages/*\" run build",
+    "typecheck": "pnpm -r --parallel run typecheck",
+    "typecheck:e2e": "tsc -p e2e/tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run --project unit --project integration",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "db:generate": "pnpm --filter @careerpilot/db run generate",
+    "db:migrate": "pnpm --filter @careerpilot/db run migrate:deploy",
+    "build:agent": "pnpm --filter \"@careerpilot/agent...\" run build",
+    "outreach": "node --env-file=.env scripts/outreach.mjs",
+    "agent": "node --env-file=.env apps/agent/dist/main.js",
+    "demo": "docker compose exec worker node apps/worker/dist/demo.js",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/backup.mjs restore",
+    "telegram:chat": "node --env-file=.env scripts/telegram-chat.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "1.66.1",
+    "@testcontainers/postgresql": "12.2.3",
+    "@testcontainers/redis": "12.2.3",
+    "@types/node": "^24.0.0",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}
